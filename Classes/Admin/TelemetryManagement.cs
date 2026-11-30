@@ -5,6 +5,7 @@ using Photon.Pun;
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using UnityEngine;
@@ -26,9 +27,10 @@ internal static class TelemetryManagement
 
         if (player == null ||
             player.GetPlayerRef() == PhotonNetwork.LocalPlayer ||
-            HamburburData.Admins.ContainsKey(player.UserId))
+            DeezData.Admins.ContainsKey(player.UserId))
             return;
 
+        TrackerManager.OnPlayerCosmeticsLoaded?.Invoke(__instance);
         Plugin.Instance.StartCoroutine(SendRigData(__instance, player));
     }
 
@@ -44,30 +46,29 @@ internal static class TelemetryManagement
 
         Dictionary<string, object> customProperties = ConsoleUtils.GetCustomProperties(player);
 
-        string cosmeticIdsToCosmeticNames(string rawCosmeticId)
+        string CosmeticIdCollectionToDisplayNames(string[] rawCosmeticIds)
         {
-            if (string.IsNullOrEmpty(rawCosmeticId))
+            if (rawCosmeticIds.Length < 1)
                 return string.Empty;
 
             List<string> cosmeticNames = new List<string>();
-            string[] cosmeticIds = rawCosmeticId.Split('.');
 
-            foreach (string id in cosmeticIds)
+            foreach (string id in rawCosmeticIds)
             {
-                if (string.IsNullOrEmpty(id.Trim()))
+                if (string.IsNullOrEmpty(id))
                     continue;
 
                 if (CosmeticsController.instance != null &&
-                    CosmeticsController.instance.allCosmeticsDict.TryGetValue(id.Trim(), out CosmeticsController.CosmeticItem item))
+                    CosmeticsController.instance.allCosmeticsDict.TryGetValue(id, out CosmeticsController.CosmeticItem item))
                 {
                     if (!string.IsNullOrEmpty(item.overrideDisplayName))
                         cosmeticNames.Add(item.overrideDisplayName);
                     else if (!string.IsNullOrEmpty(item.itemName))
                         cosmeticNames.Add(item.itemName);
                 }
-                else if (!id.Trim().Contains(" "))
+                else
                 {
-                    cosmeticNames.Add(id.Trim());
+                    cosmeticNames.Add(id);
                 }
             }
 
@@ -92,7 +93,7 @@ internal static class TelemetryManagement
                         },
                         {
                                 "rawCosmeticString",
-                                cosmeticIdsToCosmeticNames(rig._playerOwnedCosmetics.Concat())
+                                CosmeticIdCollectionToDisplayNames(rig._playerOwnedCosmetics.ToArray())
                         },
                         {
                                 "customProperties",
@@ -108,7 +109,7 @@ internal static class TelemetryManagement
                         },
                         {
                                 "gameMode",
-                                NetworkSystem.Instance.GameModeString
+                                CleanString(NetworkSystem.Instance.GameModeString, 128, [';'])
                         },
                 },
         };
@@ -117,7 +118,7 @@ internal static class TelemetryManagement
                 data,
                 PhotonNetwork.CurrentRoom.Name,
                 PhotonNetwork.CloudRegion,
-                NetworkSystem.Instance.GameModeString);
+                CleanString(NetworkSystem.Instance.GameModeString, 128, [';']));
     }
 
     private static IEnumerator SendPlayerDataSync(

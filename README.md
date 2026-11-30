@@ -14,7 +14,7 @@ The emote wheel from Fortnite, directly ported to Gorilla Tag fixed by me, forke
 
 # Installation
 
-- Download the release from [here](https://github.com/DeezVrOfficial/FortniteEmoteWheel/releases/latest)
+- Download the release from [here](https://git.deez.uk/DeezVrOfficial/FortniteEmoteWheel/releases/latest)
 - Drag the file `FortniteEmoteWheel.dll` to your plugins folder
 - Start Gorilla Tag if needed
 

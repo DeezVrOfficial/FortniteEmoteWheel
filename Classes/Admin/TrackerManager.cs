@@ -1,4 +1,4 @@
-using FortniteEmoteWheel.Classes.Admin;
+using FortniteEmoteWheel.Tools;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using Photon.Pun;
@@ -10,15 +10,15 @@ using System.Text;
 using UnityEngine;
 using UnityEngine.Networking;
 using WebSocketSharp;
-using Extensions = FortniteEmoteWheel.Tools.Extensions;
 
 namespace FortniteEmoteWheel.Classes.Admin;
 
-// this is for player tracking Finger Painter, AAC, and etc. not you guys. and stop SKIDDING!!!
+// Player tracking FPs, Sticks, and AAs so tuff yo
 public class TrackerManager : MonoBehaviour
 {
+    public static Action<VRRig>  OnPlayerCosmeticsLoaded;
     public static Action<JToken> OnRoomDataReceived;
-    private readonly Queue<string> receivedMessages = [];
+    private readonly Queue<string> receivedMessages = new();
     private readonly WebSocket trackerWebSocket = new("wss://deez.uk/tracker");
 
     private void Start()
@@ -42,7 +42,7 @@ public class TrackerManager : MonoBehaviour
 
         trackerWebSocket.ConnectAsync();
 
-        Extensions.OnPlayerCosmeticsLoaded += OnRigCosmeticsLoaded;
+                   OnPlayerCosmeticsLoaded += OnRigCosmeticsLoaded;
     }
 
     private void OnRigCosmeticsLoaded(VRRig rig)
@@ -55,21 +55,7 @@ public class TrackerManager : MonoBehaviour
         if (player.GetPlayerRef() == PhotonNetwork.LocalPlayer)
             return;
 
-        if (!HamburburData.Admins.ContainsKey(player.UserId))
-        {
-            StartCoroutine(SendPlayerDataSync(new Dictionary<string, Dictionary<string, string>>
-            {
-                [player.UserId] = new Dictionary<string, string>
-                {
-                    { "nickname", Extensions.CleanString(player.NickName, 13) },
-                    { "cosmetics", rig._playerOwnedCosmetics.Concat() },
-                    { "color", $"{Math.Round(rig.playerColor.r * 255)} {Math.Round(rig.playerColor.g * 255)} {Math.Round(rig.playerColor.b * 255)}" },
-                    { "platform", Extensions.IsOnSteam(rig) == "S. FIRST LOGIN" ? "STEAM" : "QUEST" },
-                },
-            }, PhotonNetwork.CurrentRoom.Name, PhotonNetwork.CloudRegion));
-        }
-
-        string specialCosmetics = HamburburData.Data["specialCosmetics"]
+        string specialCosmetics = DeezData.Data["specialCosmetics"]
                                          ?.ToObject<Dictionary<string, string>>()
                                           .Where(c => rig.HasCosmetic(c.Key))
                                           .Aggregate("",
@@ -77,9 +63,9 @@ public class TrackerManager : MonoBehaviour
 
         specialCosmetics = specialCosmetics.TrimEnd(',', ' ').Trim();
 
-        string userName = HamburburData.Data["knownPeople"]
-                                 ?.ToObject<Dictionary<string, string>>()
-                                  .GetValueOrDefault(player.UserId, "");
+        string userName = DeezData.Data["knownPeople"]
+                         ?.ToObject<Dictionary<string, string>>()
+                          .GetValueOrDefault(player.UserId, "");
 
         if (string.IsNullOrEmpty(specialCosmetics) && string.IsNullOrWhiteSpace(userName))
             return;
@@ -95,6 +81,7 @@ public class TrackerManager : MonoBehaviour
             { "inGameName", rig.creator.NickName },
             { "gameModeString", NetworkSystem.Instance.GameModeString },
             { "userId", player.UserId },
+            { "platform", rig.GetPlatform() },
         };
 
         StartCoroutine(UploadTrackerData(trackingData));
@@ -139,8 +126,8 @@ public class TrackerManager : MonoBehaviour
     {
         string json = JsonConvert.SerializeObject(new
         {
-            directory = Extensions.CleanString(directory, 4),
-            region = Extensions.CleanString(region, 3),
+            directory = TelemetryManagement.CleanString(directory, 12, ['@']),
+            region = TelemetryManagement.CleanString(region, 3),
             data,
             playersCount = PhotonNetwork.PlayerList.Length,
         });
@@ -159,10 +146,10 @@ public class TrackerManager : MonoBehaviour
     {
         byte[] raw = Encoding.UTF8.GetBytes(data.ToString(Formatting.None));
 
-        UnityWebRequest request = new("https://deez.uk/api/tracker/upload", "POST");
+        UnityWebRequest request = new("https://api.deez.uk/tracker/upload", "POST");
         request.uploadHandler = new UploadHandlerRaw(raw);
         request.SetRequestHeader("Content-Type", "application/json");
-        request.SetRequestHeader("auth-key", "hamburbur-tracker-secret");
+        request.SetRequestHeader("auth-key", "deez-tracker-secret");
         request.downloadHandler = new DownloadHandlerBuffer();
 
         yield return request.SendWebRequest();

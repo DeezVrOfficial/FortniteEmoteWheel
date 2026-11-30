@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -171,15 +172,20 @@ public class ConsoleUtils
 
     public static Task<string> GetCreationDate(VRRig rig)
     {
-        string userId = rig.Creator.UserId;
+        string userId = rig.creator.UserId;
 
         TaskCompletionSource<string> tcs = new();
 
-        PlayFabClientAPI.GetAccountInfo(
-                new GetAccountInfoRequest { PlayFabId = userId, },
+        PlayFabClientAPI.GetPlayerProfile(
+                new GetPlayerProfileRequest
+                {
+                        PlayFabId = userId,
+                        ProfileConstraints = new PlayerProfileViewConstraints
+                        { ShowCreated = true, },
+                },
                 result =>
                 {
-                    string date = result.AccountInfo.Created.ToString("MMM dd, yyyy").ToUpper();
+                    string date = result.PlayerProfile.Created.Value.ToString("MMM dd, yyyy").ToUpper();
                     tcs.SetResult(date);
                 },
                 _ =>

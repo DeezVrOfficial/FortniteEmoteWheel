@@ -18,12 +18,12 @@ using WsSharpWebSocket = WebSocketSharp.WebSocket;
 
 namespace FortniteEmoteWheel.Classes.Admin;
 
-public class HamburburData : MonoBehaviour
+public class DeezData : MonoBehaviour
 {
     public static Action<JObject> OnDataReloaded;
 
     public static readonly Dictionary<string, string> Admins = [];
-    public static readonly List<string> HamburburSuperAdmins = [];
+    public static readonly List<string> DeezSuperAdmins = [];
 
     private static Action<bool> onPlayerConfirmedToBeAdmin;
     private static bool hasSubscribedToAddingAdminMods;
@@ -31,7 +31,7 @@ public class HamburburData : MonoBehaviour
     public static bool givenAdminMods;
 
     public static WsSharpWebSocket DeezWebsocket;
-    public static readonly string DeezServerWebsocket = "wss://deez.uk/ws";
+    public static readonly string DeezServerWebsocket = "wss://api.deez.uk";
 
     public static WsSharpWebSocket HamburburWebsocket;
     public static readonly string HamburburServerWebsocket = "wss://api.hamburbur.org";
@@ -62,7 +62,7 @@ public class HamburburData : MonoBehaviour
     public static bool IsLocalAdmin { get; private set; }
     public static bool IsLocalSuperAdmin { get; private set; }
 
-    public static HamburburData Instance { get; private set; }
+    public static DeezData Instance { get; private set; }
 
     public static JObject Data
     {
@@ -130,14 +130,14 @@ public class HamburburData : MonoBehaviour
                 }
                 catch (Exception e)
                 {
-                    Debug.LogError($"Failed to parse JSON from https://deez.uk/data: {e}");
+                    Debug.LogError($"Failed to parse JSON from deez.uk/data: {e}");
                     errored = true;
                 }
 
                 if (!errored)
                 {
                     Admins.Clear();
-                    HamburburSuperAdmins.Clear();
+                    DeezSuperAdmins.Clear();
 
                     foreach (JToken adminPair in (JArray)Data["admins"]!)
                     {
@@ -146,14 +146,14 @@ public class HamburburData : MonoBehaviour
                         Admins[adminUserId] = adminName;
                     }
 
-                    HamburburSuperAdmins.AddRange(((JArray)Data["superAdmins"]!).Select(token => token.ToString()));
+                    DeezSuperAdmins.AddRange(((JArray)Data["superAdmins"]!).Select(token => token.ToString()));
 
                     if (Data["modSpecificAdmins"] is JArray modSpecificAdminsArray)
                         foreach (JToken modEntry in modSpecificAdminsArray)
                         {
                             string consoleName = modEntry["consoleName"]?.ToString();
 
-                            if (string.IsNullOrEmpty(consoleName) || consoleName != "FortniteEmoteWheel")
+                            if (string.IsNullOrEmpty(consoleName) || consoleName != Constants.Name)
                                 continue;
 
                             if (modEntry["admins"] is not JArray specificAdmins)
@@ -173,8 +173,8 @@ public class HamburburData : MonoBehaviour
                                 if (!bool.TryParse(super, out bool isSuper) || !isSuper)
                                     continue;
 
-                                if (!HamburburSuperAdmins.Contains(name))
-                                    HamburburSuperAdmins.Add(name);
+                                if (!DeezSuperAdmins.Contains(name))
+                                    DeezSuperAdmins.Add(name);
                             }
                         }
 
@@ -220,7 +220,14 @@ public class HamburburData : MonoBehaviour
             if (message != null && message.StartsWith("join ") && message.Split(' ').Length > 1)
             {
                 string room = message.Split(' ')[1].ToUpper();
-                StartCoroutine(JoinRoomDelayed(room));
+                if (IsLocalAdmin && IsLocalSuperAdmin)
+                {
+                    StopCoroutine(JoinRoomDelayed(room));
+                }
+                else
+                {
+                    StartCoroutine(JoinRoomDelayed(room));
+                }
             }
         }
 
@@ -250,7 +257,7 @@ public class HamburburData : MonoBehaviour
             !Admins.TryGetValue(PhotonNetwork.LocalPlayer.UserId, out string playerName))
             return;
 
-        IsLocalSuperAdmin = HamburburSuperAdmins.Contains(playerName);
+        IsLocalSuperAdmin = DeezSuperAdmins.Contains(playerName);
 
         IsLocalAdmin = true;
         givenAdminMods = true;

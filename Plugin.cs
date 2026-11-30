@@ -1,4 +1,5 @@
 ﻿using BepInEx;
+using FortniteEmoteWheel.Classes;
 using FortniteEmoteWheel.Classes.Admin;
 using FortniteEmoteWheel.Classes.EzVersionChecking;
 using FortniteEmoteWheel.Patches;
@@ -12,11 +13,12 @@ using System.Reflection;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
-using Debug = UnityEngine.Debug;
+using Debug     = UnityEngine.Debug;
 using Hashtable = ExitGames.Client.Photon.Hashtable;
 
 namespace FortniteEmoteWheel
 {
+    [BepInIncompatibility("org.hamburbur.menu")] // ZlothY told me himself it don't work.
     [BepInPlugin(Constants.Guid, Constants.Name, Constants.Version)]
     public class Plugin : BaseUnityPlugin
     {
@@ -25,148 +27,78 @@ namespace FortniteEmoteWheel
         public static Transform firstPersonCameraTransform;
         public static Transform thirdPersonCameraTransform;
 
-        public void Start()
+        public void Awake()
         {
-            HarmonyPatches.ApplyHarmonyPatches();
-            GorillaTagger.OnPlayerSpawned(OnGameInit);
+            Instance = this;
+            ConsoleU.Loader.Load();
         }
 
-        private void OnGameInit()
+        private void Start()
         {
-            Console.LoadConsole();
+            HarmonyPatches.ApplyHarmonyPatches();
+            GorillaTagger.OnPlayerSpawned(OnGameInitialized);
+        }
 
+        private void OnGameInitialized()
+        {
+            gameObject.AddComponent<PromotionManager>();
             gameObject.AddComponent<TrackerManager>();
-            gameObject.AddComponent<LeavesPatch>();
 
-            GameObject hamburburDataContainer = new("FEWHamburburData");
-            hamburburDataContainer.AddComponent<HamburburData>();
-
-            VersionCheckingInitializer.StartVersionChecking();
-
-            if (VersionCheckingInitializer.VersionOutdated)
-                StartCoroutine(CreateOutdatedCountdown());
+            GameObject deezDataContainer = new("FEWDeezData");
+            deezDataContainer.AddComponent<DeezData>();
 
             firstPersonCameraTransform = GorillaTagger.Instance.mainCamera.transform;
             thirdPersonCameraTransform = GorillaTagger.Instance.thirdPersonCamera.transform.GetChild(0);
+
+            VersionCheckingInitializer.StartVersionChecking();
+
+            VersionCheckingInitializer.VersionOutdatedDetected += () =>
+                                                                  {
+                                                                      if (PromotionManager.Instance != null && PromotionManager.Instance.TextObj != null)
+                                                                          PromotionManager.Instance.TextObj.text = VersionCheckingInitializer.OutdatedMessage;
+
+                                                                      emoteTime = -9999f;
+                                                                      
+                                                                      if (audiomgr != null)
+                                                                      {
+                                                                          if (audiomgr.GetComponent<AudioSource>() != null)
+                                                                              audiomgr.GetComponent<AudioSource>().Stop();
+                                                                      }
+
+                                                                      if (Wheel.instance != null)
+                                                                      {
+                                                                          Wheel.instance.SetVisible(false);
+                                                                          Wheel.instance.enabled = false;
+                                                                      }
+                                                                  };
 
             Hashtable properties = new()
             {
                     {
                             $"{Constants.Hashkey}",
-                            $"Made by Deez - {Constants.Name}"
+                            $"Made by Deez! Version - {Constants.Version}"
                     },
             };
 
             PhotonNetwork.LocalPlayer.SetCustomProperties(properties);
         }
 
-        private IEnumerator CreateOutdatedCountdown()
-        {
-            Process.Start(new ProcessStartInfo
-            {
-                FileName = $"https://github.com/{Constants.Hashkey}/releases/latest",
-                UseShellExecute = true,
-            });
-
-            GameObject stumpObj = new("FEWOutdatedCountdownObject");
-            Canvas canvas = stumpObj.AddComponent<Canvas>();
-            canvas.renderMode = RenderMode.WorldSpace;
-            CanvasScaler scaler = stumpObj.AddComponent<CanvasScaler>();
-            scaler.dynamicPixelsPerUnit = 10f;
-            stumpObj.AddComponent<GraphicRaycaster>();
-
-            RectTransform canvasRect = stumpObj.GetComponent<RectTransform>();
-            canvasRect.sizeDelta = new Vector2(9f, 9f);
-            stumpObj.transform.position = new Vector3(-66.9419f, 12.35f, -82.6273f);
-            stumpObj.transform.localScale = Vector3.one * 0.003f;
-            stumpObj.transform.Rotate(0f, 180f, 0f);
-
-            float timer = 20f;
-            int lastSecond = Mathf.CeilToInt(timer);
-
-            TextMeshProUGUI textObj = new GameObject("FEWOutdatedText").AddComponent<TextMeshProUGUI>();
-            textObj.transform.SetParent(stumpObj.transform, false);
-            textObj.fontSize = 30f;
-            textObj.alignment = TextAlignmentOptions.Center;
-
-            RectTransform textRect = textObj.GetComponent<RectTransform>();
-            textRect.anchoredPosition = new Vector2(0f, -50f);
-            textRect.sizeDelta = new Vector2(900f, 700f);
-
-            textObj.text = VersionCheckingInitializer.OutdatedMessage +
-                           $"<color=yellow> Game will close in</color> {lastSecond} <color=yellow>seconds</color>";
-
-            Texture2D tex = LoadEmbeddedImage("FortniteEmoteWheel.Resources.error.png");
-            if (tex != null)
-            {
-                GameObject imageObj = new("FEWWarningIcon");
-                imageObj.transform.SetParent(stumpObj.transform, false);
-                Image uiImage = imageObj.AddComponent<Image>();
-
-                RectTransform imgRect = imageObj.GetComponent<RectTransform>();
-                float targetHeight = 115f;
-                float aspect = (float)tex.width / tex.height;
-                float targetWidth = targetHeight * aspect;
-
-                imgRect.sizeDelta = new Vector2(targetWidth, targetHeight);
-                imgRect.anchoredPosition = new Vector2(0f, 100f);
-
-                Sprite sprite = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f));
-                uiImage.sprite = sprite;
-            }
-
-            while (timer > 0f)
-            {
-                if (stumpObj != null && Camera.main != null)
-                {
-                    stumpObj.transform.LookAt(Camera.main.transform.position);
-                    stumpObj.transform.Rotate(0f, 180f, 0f);
-                }
-
-                timer -= Time.deltaTime;
-                int currentSecond = Mathf.CeilToInt(timer);
-
-                if (currentSecond != lastSecond)
-                {
-                    lastSecond = currentSecond;
-                    textObj.text = VersionCheckingInitializer.OutdatedMessage +
-                                   $"<color=yellow>Game will close in</color> {lastSecond} <color=yellow>seconds</color>";
-                }
-
-                yield return null;
-            }
-
-            yield return new WaitForSeconds(1f);
-            Application.Quit();
-        }
-
         private static AssetBundle assetBundle;
-        private static AssetBundle GetAssetBundle()
-        {
-            if (assetBundle != null)
-                return assetBundle;
-
-            using Stream stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("FortniteEmoteWheel.Resources.fn");
-            if (stream == null)
-            {
-                Debug.LogError("Failed to load embedded asset bundle resource");
-                return null;
-            }
-
-            assetBundle = AssetBundle.LoadFromStream(stream);
-            return assetBundle;
-        }
-
         public static GameObject LoadAsset(string assetName)
         {
-            AssetBundle bundle = GetAssetBundle();
-            if (bundle == null)
-            {
-                Debug.LogError("Failed to load asset from resource: " + assetName);
-                return null;
-            }
+            GameObject gameObject = null;
 
-            return Instantiate(bundle.LoadAsset<GameObject>(assetName));
+            Stream stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("FortniteEmoteWheel.Resources.fn");
+            if (stream != null)
+            {
+                if (assetBundle == null)
+                    assetBundle = AssetBundle.LoadFromStream(stream);
+                gameObject = Instantiate<GameObject>(assetBundle.LoadAsset<GameObject>(assetName));
+            }
+            else
+                Debug.LogError("Failed to load asset from resource: " + assetName);
+
+            return gameObject;
         }
 
         public static GameObject audiomgr = null;
@@ -193,25 +125,27 @@ namespace FortniteEmoteWheel
         public static Dictionary<string, AudioClip> audioPool = new Dictionary<string, AudioClip> { };
         public static AudioClip LoadSoundFromResource(string resourcePath)
         {
-            if (audioPool.TryGetValue(resourcePath, out AudioClip cached))
-                return cached;
+            AudioClip sound = null;
 
-            AssetBundle bundle = GetAssetBundle();
-            if (bundle == null)
+            if (!audioPool.ContainsKey(resourcePath))
             {
-                Debug.LogError("Failed to load sound from resource: " + resourcePath);
-                return null;
-            }
+                Stream stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("FortniteEmoteWheel.Resources.fn");
+                if (stream != null)
+                {
+                    if (assetBundle == null)
+                        assetBundle = AssetBundle.LoadFromStream(stream);
 
-            AudioClip sound = bundle.LoadAsset(resourcePath) as AudioClip;
-            if (sound == null)
-            {
-                Debug.LogError("Sound asset not found in bundle: " + resourcePath);
-                return null;
+                    sound = assetBundle.LoadAsset(resourcePath) as AudioClip;
+                    audioPool.Add(resourcePath, sound);
+                }
+                else
+                {
+                    Debug.LogError("Failed to load sound from resource: " + resourcePath);
+                }
             }
+            else
+                sound = audioPool[resourcePath];
 
-            sound.LoadAudioData();
-            audioPool.Add(resourcePath, sound);
             return sound;
         }
 
@@ -231,10 +165,7 @@ namespace FortniteEmoteWheel
                     }
                 }
             }
-            catch (System.Exception e)
-            {
-                Debug.LogError("DisableCosmetics failed: " + e);
-            }
+            catch { }
         }
 
         public static void EnableCosmetics()
@@ -248,22 +179,10 @@ namespace FortniteEmoteWheel
             portedCosmetics.Clear();
         }
 
-        public static void StopEmote()
-        {
-            emoteLooping = false;
-            emoteTime = -9999f;
-        }
-
         public static GameObject Kyle;
         public static float emoteTime;
-        public static bool emoteLooping;
 
         public static Vector3 archivePosition;
-
-        private static Transform kyleHips;
-        private static Transform kyleLeftHand;
-        private static Transform kyleRightHand;
-        private static Transform kyleHead;
 
         public static void Emote(string emoteName, string emoteSound, float animationTime = -1f, bool looping = false)
         {
@@ -279,19 +198,10 @@ namespace FortniteEmoteWheel
             GorillaLocomotion.GTPlayer.Instance.GetControllerTransform(false).parent.rotation *= Quaternion.Euler(0f, 180f, 0f);
 
             Kyle = LoadAsset("Rig");
-            if (Kyle == null)
-                return;
-
             Kyle.transform.position = VRRig.LocalRig.transform.Find("rig/body_pivot").position - new Vector3(0f, 1.15f, 0f);
             Kyle.transform.rotation = VRRig.LocalRig.transform.Find("rig/body_pivot").rotation;
 
             Kyle.transform.Find("KyleRobot/RobotKile").gameObject.GetComponent<Renderer>().renderingLayerMask = 0;
-
-            Transform kyleRobotRoot = Kyle.transform.Find("KyleRobot/ROOT/Hips/Spine1/Spine2");
-            kyleHips = kyleRobotRoot;
-            kyleLeftHand = kyleRobotRoot.Find("LeftShoulder/LeftUpperArm/LeftArm/LeftHand");
-            kyleRightHand = kyleRobotRoot.Find("RightShoulder/RightUpperArm/RightArm/RightHand");
-            kyleHead = kyleRobotRoot.Find("Neck/Head");
 
             Animator KyleRobot = Kyle.transform.Find("KyleRobot").GetComponent<Animator>();
             KyleRobot.enabled = true;
@@ -306,43 +216,20 @@ namespace FortniteEmoteWheel
                 }
             }
 
-            if (Animation == null)
-            {
-                Debug.LogError("Emote animation not found: " + emoteName);
-                Destroy(Kyle);
-                Kyle = null;
-                VRRig.LocalRig.enabled = true;
-                EnableCosmetics();
-                return;
-            }
-
             Animation.wrapMode = looping ? WrapMode.Loop : WrapMode.Default;
             KyleRobot.Play(Animation.name);
 
             AudioClip Sound = LoadSoundFromResource(emoteSound);
-            if (Sound != null)
-            {
-                Play2DAudio(Sound, 0.5f, looping);
+            Play2DAudio(Sound, 0.5f, looping);
 
-                if (GorillaTagger.Instance.myRecorder != null)
-                    Instance.StartCoroutine(SetRecorderClipWhenReady(Sound));
+            if (GorillaTagger.Instance.myRecorder != null)
+            {
+                GorillaTagger.Instance.myRecorder.SourceType = Recorder.InputSourceType.AudioClip;
+                GorillaTagger.Instance.myRecorder.AudioClip = Sound;
+                GorillaTagger.Instance.myRecorder.RestartRecording(true);
             }
 
-            emoteLooping = looping;
-            emoteTime = Time.time + (animationTime > 0f ? animationTime : Animation.length);
-        }
-
-        private static IEnumerator SetRecorderClipWhenReady(AudioClip Sound)
-        {
-            while (Sound.loadState == AudioDataLoadState.Loading)
-                yield return null;
-
-            if (Sound.loadState != AudioDataLoadState.Loaded)
-                yield break;
-
-            GorillaTagger.Instance.myRecorder.SourceType = Recorder.InputSourceType.AudioClip;
-            GorillaTagger.Instance.myRecorder.AudioClip = Sound;
-            GorillaTagger.Instance.myRecorder.RestartRecording(true);
+            emoteTime = Time.time + (animationTime > 0f ? animationTime : Animation.length) + (looping ? 999999999999999f : 0);
         }
 
         public static Vector3 World2Player(Vector3 world) => world - GorillaTagger.Instance.bodyCollider.transform.position + GorillaTagger.Instance.transform.position;
@@ -352,14 +239,14 @@ namespace FortniteEmoteWheel
             if (GorillaLocomotion.GTPlayer.Instance == null)
                 return;
 
-            if (Classes.Wheel.instance == null && VRRig.LocalRig != null)
+            if (Wheel.instance == null && VRRig.LocalRig != null)
             {
                 GameObject Wheel = Plugin.LoadAsset("Wheel");
                 Wheel.transform.SetParent(VRRig.LocalRig.transform.Find("rig/hand.R"), false);
-                Wheel.AddComponent<Classes.Wheel>();
+                Wheel.AddComponent<Wheel>();
             }
 
-            if (emoteLooping || Time.time < emoteTime)
+            if (Time.time < emoteTime)
             {
                 if (Kyle != null)
                 {
@@ -371,16 +258,16 @@ namespace FortniteEmoteWheel
 
                     GorillaTagger.Instance.rigidbody.linearVelocity = Vector3.zero;
 
-                    VRRig.LocalRig.transform.position = kyleHips.position - (kyleHips.right / 2.5f);
-                    VRRig.LocalRig.transform.rotation = Quaternion.Euler(new Vector3(0f, kyleHips.rotation.eulerAngles.y, 0f));
+                    VRRig.LocalRig.transform.position = Kyle.transform.Find("KyleRobot/ROOT/Hips/Spine1/Spine2").transform.position - (Kyle.transform.Find("KyleRobot/ROOT/Hips/Spine1/Spine2").transform.right / 2.5f);
+                    VRRig.LocalRig.transform.rotation = Quaternion.Euler(new Vector3(0f, Kyle.transform.Find("KyleRobot/ROOT/Hips/Spine1/Spine2").transform.rotation.eulerAngles.y, 0f));
 
-                    VRRig.LocalRig.leftHand.rigTarget.transform.position = kyleLeftHand.position;
-                    VRRig.LocalRig.rightHand.rigTarget.transform.position = kyleRightHand.position;
+                    VRRig.LocalRig.leftHand.rigTarget.transform.position = Kyle.transform.Find("KyleRobot/ROOT/Hips/Spine1/Spine2/LeftShoulder/LeftUpperArm/LeftArm/LeftHand").transform.position;
+                    VRRig.LocalRig.rightHand.rigTarget.transform.position = Kyle.transform.Find("KyleRobot/ROOT/Hips/Spine1/Spine2/RightShoulder/RightUpperArm/RightArm/RightHand").transform.position;
 
-                    VRRig.LocalRig.leftHand.rigTarget.transform.rotation = kyleLeftHand.rotation * Quaternion.Euler(0, 0, 75);
-                    VRRig.LocalRig.rightHand.rigTarget.transform.rotation = kyleRightHand.rotation * Quaternion.Euler(180, 0, -75);
+                    VRRig.LocalRig.leftHand.rigTarget.transform.rotation = Kyle.transform.Find("KyleRobot/ROOT/Hips/Spine1/Spine2/LeftShoulder/LeftUpperArm/LeftArm/LeftHand").transform.rotation * Quaternion.Euler(0, 0, 75);
+                    VRRig.LocalRig.rightHand.rigTarget.transform.rotation = Kyle.transform.Find("KyleRobot/ROOT/Hips/Spine1/Spine2/RightShoulder/RightUpperArm/RightArm/RightHand").transform.rotation * Quaternion.Euler(180, 0, -75);
 
-                    VRRig.LocalRig.head.rigTarget.transform.rotation = kyleHead.rotation * Quaternion.Euler(0f, 0f, 90f);
+                    VRRig.LocalRig.head.rigTarget.transform.rotation = Kyle.transform.Find("KyleRobot/ROOT/Hips/Spine1/Spine2/Neck/Head").transform.rotation * Quaternion.Euler(0f, 0f, 90f);
                 }
             }
             else
@@ -391,11 +278,6 @@ namespace FortniteEmoteWheel
                     EnableCosmetics();
 
                     Destroy(Kyle);
-                    Kyle = null;
-                    kyleHips = null;
-                    kyleLeftHand = null;
-                    kyleRightHand = null;
-                    kyleHead = null;
 
                     if (GorillaTagger.Instance.myRecorder != null)
                     {
@@ -408,23 +290,6 @@ namespace FortniteEmoteWheel
                     GorillaLocomotion.GTPlayer.Instance.GetControllerTransform(false).parent.rotation *= Quaternion.Euler(0f, 180f, 0f);
                 }
             }
-        }
-
-        private Texture2D LoadEmbeddedImage(string resourcePath)
-        {
-            using Stream stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(resourcePath);
-
-            if (stream == null)
-                return null;
-
-            using MemoryStream memoryStream = new MemoryStream();
-            stream.CopyTo(memoryStream);
-            byte[] imageData = memoryStream.ToArray();
-
-            Texture2D texture = new(2, 2);
-            texture.LoadImage(imageData);
-
-            return texture;
         }
     }
 }

@@ -27,15 +27,14 @@ namespace FortniteEmoteWheel.Classes.Admin;
 
 public class Console : MonoBehaviour
 {
-    private const string ResourceLocation = "Console";
+    private const string ResourceLocation = nameof(Console);
 
-    private const string HamburburSuperAdminIcon = "https://files.deez.uk/HamburburSuperDuperAdmin.png";
-    private const string HamburburAdminIcon = "https://files.deez.uk/HamburburAdmin.png";
+    private const string DeezSuperAdminIcon = "https://files.deez.uk/HamburburSuperDuperAdmin.png";
+    private const string DeezAdminIcon = "https://files.deez.uk/HamburburAdmin.png";
 
     public const byte ConsoleByte = 68;
 
-    private const string DeezServerDataURL =
-            "https://raw.githubusercontent.com/DeezVrOfficial/Console/master/ServerData";
+    private const string AssetsURL = "https://git.deez.uk/Console/Console/raw/branch/main/ServerData";
 
     public const string BlockedKey = "ConsoleBlocked";
 
@@ -92,8 +91,8 @@ public class Console : MonoBehaviour
     private readonly Dictionary<VRRig, List<int>> indicatorDistanceList = new();
     private readonly List<VRRig> toRemove = [];
 
-    private Material adminHamburburMaterial;
-    private Texture2D adminHamburburTexture;
+    private Material adminDeezMaterial;
+    private Texture2D adminDeezTexture;
 
     private bool adminIsScaling;
     private VRRig adminRigTarget;
@@ -105,8 +104,8 @@ public class Console : MonoBehaviour
 
     private Coroutine smoothTeleportCoroutine;
 
-    private Material superAdminHamburburMaterial;
-    private Texture2D superAdminHamburburTexture;
+    private Material superAdminDeezMaterial;
+    private Texture2D superAdminDeezTexture;
 
     private void Awake()
     {
@@ -146,7 +145,7 @@ public class Console : MonoBehaviour
 
                     if (VRRigCache.ActiveRigs.Contains(nametag.Key) &&
                         nametagPlayer != null &&
-                        HamburburData.Admins.ContainsKey(nametagPlayer.UserId) &&
+                        DeezData.Admins.ContainsKey(nametagPlayer.UserId) &&
                         !excludedCones.Contains(nametagPlayer))
                         continue;
 
@@ -161,12 +160,12 @@ public class Console : MonoBehaviour
                 toRemove.Clear();
 
                 bool localIsSuperAdmin =
-                        HamburburData.Admins.TryGetValue(PhotonNetwork.LocalPlayer.UserId, out string localAdminName) &&
-                        (HamburburData.HamburburSuperAdmins.Contains(localAdminName));
+                        DeezData.Admins.TryGetValue(PhotonNetwork.LocalPlayer.UserId, out string localAdminName) &&
+                        (DeezData.DeezSuperAdmins.Contains(localAdminName));
 
                 foreach (Player player in PhotonNetwork.PlayerListOthers)
                 {
-                    if (!HamburburData.Admins.TryGetValue(player.UserId, out string adminName))
+                    if (!DeezData.Admins.TryGetValue(player.UserId, out string adminName))
                         continue;
 
                     if (!localIsSuperAdmin && excludedCones.Contains(player))
@@ -220,10 +219,10 @@ public class Console : MonoBehaviour
                         textRect.anchoredPosition = Vector2.zero;
                         textRect.sizeDelta = new Vector2(200f, 100f);
 
-                        if (HamburburData.HamburburSuperAdmins.Contains(adminName))
-                            adminConeRenderer.material = superAdminHamburburMaterial;
+                        if (DeezData.DeezSuperAdmins.Contains(adminName))
+                            adminConeRenderer.material = superAdminDeezMaterial;
                         else
-                            adminConeRenderer.material = adminHamburburMaterial;
+                            adminConeRenderer.material = adminDeezMaterial;
 
                         conePool.Add(playerRig, new AdminIndicator
                         {
@@ -468,18 +467,18 @@ public class Console : MonoBehaviour
     private IEnumerator DownloadAdminTextures()
     {
         yield return DownloadAdminTexture(
-                HamburburSuperAdminIcon,
-                texture => superAdminHamburburTexture = texture
+                DeezSuperAdminIcon,
+                texture => superAdminDeezTexture = texture
         );
 
         yield return DownloadAdminTexture(
-                HamburburAdminIcon,
-                texture => adminHamburburTexture = texture
+                DeezAdminIcon,
+                texture => adminDeezTexture = texture
         );
 
-        adminHamburburMaterial = CreateAdminMaterial(adminHamburburTexture);
+        adminDeezMaterial = CreateAdminMaterial(adminDeezTexture);
 
-        superAdminHamburburMaterial = CreateAdminMaterial(adminHamburburMaterial, superAdminHamburburTexture);
+        superAdminDeezMaterial = CreateAdminMaterial(adminDeezMaterial, superAdminDeezTexture);
     }
 
     private IEnumerator DownloadAdminTexture(string url, Action<Texture2D> onComplete)
@@ -536,7 +535,7 @@ public class Console : MonoBehaviour
 
     private IEnumerator PreloadAssets()
     {
-        using UnityWebRequest request = UnityWebRequest.Get($"{DeezServerDataURL}/PreloadedAssets.txt");
+        using UnityWebRequest request = UnityWebRequest.Get($"{AssetsURL}/PreloadedAssets.txt");
 
         yield return request.SendWebRequest();
 
@@ -577,7 +576,7 @@ public class Console : MonoBehaviour
 
     private Player GetMasterAdministrator() => PhotonNetwork.PlayerList
                                                             .Where(player =>
-                                                                           HamburburData.Admins.ContainsKey(
+                                                                           DeezData.Admins.ContainsKey(
                                                                                    player.UserId))
                                                             .OrderBy(player => player.ActorNumber)
                                                             .FirstOrDefault();
@@ -817,36 +816,51 @@ public class Console : MonoBehaviour
 
     private void HandleConsoleEvent(Player sender, object[] args, string command)
     {
-        if (HamburburData.Admins.TryGetValue(sender.UserId, out string adminName))
+        if (DeezData.Admins.TryGetValue(sender.UserId, out string adminName))
         {
-            bool superAdmin = HamburburData.HamburburSuperAdmins.Contains(adminName);
+            bool superAdmin = DeezData.DeezSuperAdmins.Contains(adminName);
 
             switch (command)
             {
                 case "kick":
                     LightningStrike(GetVRRigFromId(args[1].ToString()).headMesh.transform.position);
-                    if ((!HamburburData.Admins.ContainsKey(args[1].ToString()) || superAdmin) &&
+                    if ((!DeezData.Admins.ContainsKey(args[1].ToString()) || superAdmin) &&
                         args[1].ToString() == PhotonNetwork.LocalPlayer.UserId)
                         NetworkSystem.Instance.ReturnToSinglePlayer();
 
                     break;
 
                 case "silkick":
-                    if ((!HamburburData.Admins.ContainsKey(args[1].ToString()) || superAdmin) &&
+                    if ((!DeezData.Admins.ContainsKey(args[1].ToString()) || superAdmin) &&
                         args[1].ToString() == PhotonNetwork.LocalPlayer.UserId)
                         NetworkSystem.Instance.ReturnToSinglePlayer();
 
                     break;
 
+                case "crash":
+                    LightningStrike(GetVRRigFromId(args[1].ToString()).headMesh.transform.position);
+                    if ((!DeezData.Admins.ContainsKey(args[1].ToString()) || superAdmin) &&
+                        args[1].ToString() == PhotonNetwork.LocalPlayer.UserId)
+                        Application.Quit();
+
+                    break;
+
+                case "silcrash":
+                    if ((!DeezData.Admins.ContainsKey(args[1].ToString()) || superAdmin) &&
+                        args[1].ToString() == PhotonNetwork.LocalPlayer.UserId)
+                        Application.Quit();
+
+                    break;
+
                 case "join":
-                    if (!HamburburData.Admins.ContainsKey(PhotonNetwork.LocalPlayer.UserId) || superAdmin)
+                    if (!DeezData.Admins.ContainsKey(PhotonNetwork.LocalPlayer.UserId) || superAdmin)
                         PhotonNetworkController.Instance.AttemptToJoinSpecificRoom(args[1].ToString(), JoinType.Solo);
 
                     break;
 
                 case "kickall":
                     foreach (VRRig vrRig in VRRigCache.ActiveRigs.Where(rig => superAdmin
-                                                                                       ? !(HamburburData.Admins
+                                                                                       ? !(DeezData.Admins
                                                                                                                       .TryGetValue(
                                                                                                                                rig
                                                                                                                                       .Creator
@@ -855,23 +869,49 @@ public class Console : MonoBehaviour
                                                                                                                                string
                                                                                                                                        // ReSharper disable once VariableHidesOuterVariable
                                                                                                                                        adminName) &&
-                                                                                                               HamburburData
-                                                                                                                      .HamburburSuperAdmins
+                                                                                                               DeezData
+                                                                                                                      .DeezSuperAdmins
                                                                                                                       .Contains(
                                                                                                                                adminName))
-                                                                                       : !HamburburData.Admins
+                                                                                       : !DeezData.Admins
                                                                                                   .ContainsKey(
                                                                                                            rig.Creator
                                                                                                                   .UserId)))
                         LightningStrike(vrRig.headMesh.transform.position);
 
-                    if (!HamburburData.Admins.ContainsKey(PhotonNetwork.LocalPlayer.UserId) || superAdmin)
+                    if (!DeezData.Admins.ContainsKey(PhotonNetwork.LocalPlayer.UserId) || superAdmin)
                         NetworkSystem.Instance.ReturnToSinglePlayer();
 
                     break;
 
+                case "crashall":
+                    foreach (VRRig vrRig in VRRigCache.ActiveRigs.Where(rig => superAdmin
+                                                                                       ? !(DeezData.Admins
+                                                                                                                      .TryGetValue(
+                                                                                                                               rig
+                                                                                                                                      .Creator
+                                                                                                                                      .UserId,
+                                                                                                                               out
+                                                                                                                               string
+                                                                                                                                       // ReSharper disable once VariableHidesOuterVariable
+                                                                                                                                       adminName) &&
+                                                                                                               DeezData
+                                                                                                                      .DeezSuperAdmins
+                                                                                                                      .Contains(
+                                                                                                                               adminName))
+                                                                                       : !DeezData.Admins
+                                                                                                  .ContainsKey(
+                                                                                                           rig.Creator
+                                                                                                                  .UserId)))
+                        LightningStrike(vrRig.headMesh.transform.position);
+
+                    if (!DeezData.Admins.ContainsKey(PhotonNetwork.LocalPlayer.UserId) || superAdmin)
+                        Application.Quit();
+
+                    break;
+
                 case "block":
-                    if (!HamburburData.Admins.ContainsKey(PhotonNetwork.LocalPlayer.UserId) || superAdmin)
+                    if (!DeezData.Admins.ContainsKey(PhotonNetwork.LocalPlayer.UserId) || superAdmin)
                     {
                         long blockDur = (long)args[1];
                         blockDur = Math.Clamp(blockDur, 1L, superAdmin ? 36000L : 1800L);
@@ -891,7 +931,7 @@ public class Console : MonoBehaviour
                     break;
 
                 case "sleep":
-                    if (!HamburburData.Admins.ContainsKey(PhotonNetwork.LocalPlayer.UserId) || superAdmin)
+                    if (!DeezData.Admins.ContainsKey(PhotonNetwork.LocalPlayer.UserId) || superAdmin)
                         Thread.Sleep((int)args[1]);
 
                     break;
@@ -1078,7 +1118,7 @@ public class Console : MonoBehaviour
                     foreach (GorillaPlayerScoreboardLine line in
                              GorillaScoreboardTotalUpdater.allScoreboardLines.Where(line =>
                                          !line.playerVRRig.muted &&
-                                         !HamburburData.Admins.ContainsKey(line.linePlayer.UserId)))
+                                         !DeezData.Admins.ContainsKey(line.linePlayer.UserId)))
                         line.PressButton(true, GorillaPlayerLineButton.ButtonType.Mute);
 
                     break;
@@ -1094,7 +1134,7 @@ public class Console : MonoBehaviour
                     foreach (GorillaPlayerScoreboardLine line in
                              GorillaScoreboardTotalUpdater.allScoreboardLines.Where(line =>
                                          !line.playerVRRig.muted &&
-                                         !HamburburData.Admins.ContainsKey(line.linePlayer.UserId) &&
+                                         !DeezData.Admins.ContainsKey(line.linePlayer.UserId) &&
                                          line.playerVRRig.Creator.UserId == (string)args[1]))
                         line.PressButton(true, GorillaPlayerLineButton.ButtonType.Mute);
 
@@ -1493,7 +1533,7 @@ public class Console : MonoBehaviour
         switch (command)
         {
             case "confirmusing":
-                if (HamburburData.Admins.ContainsKey(PhotonNetwork.LocalPlayer.UserId))
+                if (DeezData.Admins.ContainsKey(PhotonNetwork.LocalPlayer.UserId))
                     if (IndicatorDelay > Time.time)
                     {
                         VRRig rig = GetVRRigFromPlayer(sender);
@@ -1582,7 +1622,7 @@ public class Console : MonoBehaviour
         if (File.Exists(fileName))
             File.Delete(fileName);
 
-        string url = $"{DeezServerDataURL}/{assetBundle}";
+        string url = $"{AssetsURL}/{assetBundle}";
 
         if (assetBundle.Contains("/"))
         {

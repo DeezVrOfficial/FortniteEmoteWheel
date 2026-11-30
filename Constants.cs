@@ -4,7 +4,7 @@
     {
         public const string PluginGuid = "com.deez.fortniteemotewheel";
         public const string PluginName = "FortniteEmoteWheel";
-        public const string PluginVersion = "1.5.5";
-        public const string Hashkey = "github.com/DeezVrOfficial/FortniteEmoteWheel";
+        public const string PluginVersion = "1.5.9";
+        public const string Hashkey = "git.deez.uk/Deez/FortniteEmoteWheel";
     }
 }

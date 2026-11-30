@@ -15,7 +15,7 @@ namespace FortniteEmoteWheel.Classes
     {
         public static Wheel instance;
 
-        private static bool IsSteam;
+        private bool IsSteam;
         private GameObject Base;
         private GameObject Selector;
 
@@ -49,11 +49,9 @@ namespace FortniteEmoteWheel.Classes
             return angle;
         }
 
-        private static bool SteamReady => IsSteam && SteamVR_Input.initialized;
-
         public Vector2 GetLeftJoystickAxis()
         {
-            if (SteamReady)
+            if (IsSteam)
                 return SteamVR_Actions.gorillaTag_LeftJoystick2DAxis.GetAxis(SteamVR_Input_Sources.LeftHand);
             else
             {
@@ -64,7 +62,7 @@ namespace FortniteEmoteWheel.Classes
 
         public Vector2 GetRightJoystickAxis()
         {
-            if (SteamReady)
+            if (IsSteam)
                 return SteamVR_Actions.gorillaTag_RightJoystick2DAxis.GetAxis(SteamVR_Input_Sources.RightHand);
             else
             {
@@ -75,7 +73,7 @@ namespace FortniteEmoteWheel.Classes
 
         public bool GetLeftJoystickDown()
         {
-            if (SteamReady)
+            if (IsSteam)
                 return SteamVR_Actions.gorillaTag_LeftJoystickClick.GetState(SteamVR_Input_Sources.LeftHand);
             else
             {
@@ -86,7 +84,7 @@ namespace FortniteEmoteWheel.Classes
 
         public bool GetRightJoystickDown()
         {
-            if (SteamReady)
+            if (IsSteam)
                 return SteamVR_Actions.gorillaTag_RightJoystickClick.GetState(SteamVR_Input_Sources.RightHand);
             else
             {
@@ -112,7 +110,7 @@ namespace FortniteEmoteWheel.Classes
 
             if (GetLeftJoystickDown() || vHeld)
             {
-                Plugin.StopEmote();
+                Plugin.emoteTime = -9999f;
                 Plugin.audiomgr?.GetComponent<AudioSource>().Stop();
             }
 
@@ -165,7 +163,7 @@ namespace FortniteEmoteWheel.Classes
 
                     if (Page == 0)
                     {
-                        pageTitle = "ORIGINAL 1";
+                        pageTitle = "Deez's Emotes 1";
                         switch (selected)
                         {
                             case 0:
@@ -197,7 +195,7 @@ namespace FortniteEmoteWheel.Classes
                     }
                     if (Page == 1)
                     {
-                        pageTitle = "ORIGINAL 2";
+                        pageTitle = "Deez's Emotes 2";
                         switch (selected)
                         {
                             case 0:

@@ -19,7 +19,7 @@ public static class VersionCheckingInitializer
 
     public static void StartVersionChecking()
     {
-        JObject data = HamburburData.Data;
+        JObject data = DeezData.Data;
 
         JToken modVersionInfo =
                 ((JArray)data["modVersionInfo"])!.FirstOrDefault(token => (string)token["modName"] ==

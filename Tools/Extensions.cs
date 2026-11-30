@@ -36,7 +36,7 @@ public static class Extensions
         return false;
     }
 
-    public static string IsOnSteam(this VRRig Player)
+    public static string GetPlatform(this VRRig Player)
     {
         string platformProperty = (string)Player.creator.GetPlayerRef().CustomProperties["platform"];
 
@@ -44,13 +44,13 @@ public static class Extensions
             return platformProperty;
 
         if (HasOwnedCosmetic(Player, "S. FIRST LOGIN"))
-            return "S. FIRST LOGIN";
+            return "STEAM";
 
         if (HasOwnedCosmetic(Player, "FIRST LOGIN") ||
             Player.creator != null && Player.creator.GetPlayerRef().CustomProperties.Count >= 3 ||
             Player.currentRankedSubTierPC > 0)
-            return "FIRST LOGIN";
+            return "PC";
 
-        return null;
+        return "Quest";
     }
 }
