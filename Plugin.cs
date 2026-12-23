@@ -3,18 +3,12 @@ using FortniteEmoteWheel.Classes;
 using FortniteEmoteWheel.Classes.Admin;
 using FortniteEmoteWheel.Classes.EzVersionChecking;
 using FortniteEmoteWheel.Patches;
-using Photon.Pun;
 using Photon.Voice.Unity;
-using System.Collections;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.IO;
 using System.Reflection;
-using TMPro;
 using UnityEngine;
-using UnityEngine.UI;
-using Debug     = UnityEngine.Debug;
-using Hashtable = ExitGames.Client.Photon.Hashtable;
+using Debug = UnityEngine.Debug;
 
 namespace FortniteEmoteWheel
 {
@@ -27,11 +21,7 @@ namespace FortniteEmoteWheel
         public static Transform firstPersonCameraTransform;
         public static Transform thirdPersonCameraTransform;
 
-        public void Awake()
-        {
-            Instance = this;
-            ConsoleU.Loader.Load();
-        }
+        public void Awake() => Instance = this;
 
         private void Start()
         {
@@ -71,16 +61,6 @@ namespace FortniteEmoteWheel
                                                                           Wheel.instance.enabled = false;
                                                                       }
                                                                   };
-
-            Hashtable properties = new()
-            {
-                    {
-                            $"{Constants.Hashkey}",
-                            $"Made by Deez! Version - {Constants.Version}"
-                    },
-            };
-
-            PhotonNetwork.LocalPlayer.SetCustomProperties(properties);
         }
 
         private static AssetBundle assetBundle;

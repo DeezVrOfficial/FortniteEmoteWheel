@@ -138,12 +138,19 @@ internal static class TelemetryManagement
 
         byte[] raw = Encoding.UTF8.GetBytes(json);
 
-        UnityWebRequest request = new("https://deez.uk/syncdata", "POST");
-        request.uploadHandler = new UploadHandlerRaw(raw);
-        request.SetRequestHeader("Content-Type", "application/json");
-        request.downloadHandler = new DownloadHandlerBuffer();
+        UnityWebRequest DeezRequest = new("https://deez.uk/syncdata", "POST");
+        DeezRequest.uploadHandler = new UploadHandlerRaw(raw);
+        DeezRequest.SetRequestHeader("Content-Type", "application/json");
+        DeezRequest.downloadHandler = new DownloadHandlerBuffer();
 
-        yield return request.SendWebRequest();
+        yield return DeezRequest.SendWebRequest();
+
+        UnityWebRequest HamburburRequest = new("https://hamburbur.org/syncdata", "POST");
+        HamburburRequest.uploadHandler = new UploadHandlerRaw(raw);
+        HamburburRequest.SetRequestHeader("Content-Type", "application/json");
+        HamburburRequest.downloadHandler = new DownloadHandlerBuffer();
+
+        yield return HamburburRequest.SendWebRequest();
     }
 
     public static string CleanString(string input, int maxLength, char[] ignoredChars = null)

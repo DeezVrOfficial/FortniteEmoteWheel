@@ -1,4 +1,4 @@
-using FortniteEmoteWheel.Classes.Admin;
+﻿using FortniteEmoteWheel.Classes.Admin;
 using HarmonyLib;
 using Newtonsoft.Json.Linq;
 using System;

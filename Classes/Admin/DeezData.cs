@@ -1,3 +1,4 @@
+using FortniteEmoteWheel.Tools;
 using GorillaNetworking;
 using Newtonsoft.Json.Linq;
 using Photon.Pun;
@@ -29,6 +30,7 @@ public class DeezData : MonoBehaviour
     private static bool hasSubscribedToAddingAdminMods;
     private static bool hasSubscribedToAddingSuperAdminMods;
     public static bool givenAdminMods;
+    private static bool givenPatreon;
 
     public static WsSharpWebSocket DeezWebsocket;
     public static readonly string DeezServerWebsocket = "wss://api.deez.uk";
@@ -84,7 +86,13 @@ public class DeezData : MonoBehaviour
         private set => dataBackingField = value;
     }
 
-    private void Awake() => Instance = this;
+    private void Awake()
+    {
+        Instance = this;
+        
+        if (GetComponent<Patreon>() == null)
+            gameObject.AddComponent<Patreon>();
+    }
 
     private IEnumerator Start()
     {
@@ -178,6 +186,8 @@ public class DeezData : MonoBehaviour
                             }
                         }
 
+                    LoadPatreonMembers();
+
                     if (!hasLoadedConsole)
                     {
                         Console.LoadConsole();
@@ -192,6 +202,37 @@ public class DeezData : MonoBehaviour
 
             yield return new WaitForSeconds(60);
         }
+    }
+
+    private static void LoadPatreonMembers()
+    {
+        if (Patreon.instance == null)
+            return;
+
+        Patreon.instance.PatreonMembers.Clear();
+
+        foreach (JToken member in Data["patreon"] as JArray ?? new())
+        {
+            string userId = member["user-id"]?.ToString();
+            if (string.IsNullOrEmpty(userId))
+                continue;
+
+            string tierName = member["tier"]?.ToString() ?? string.Empty;
+            string iconUrl = member["photo"]?.ToString() ?? string.Empty;
+            string colorHex = member["color"]?.ToString();
+
+            Color color = !string.IsNullOrEmpty(colorHex) && ColorUtility.TryParseHtmlString(colorHex, out Color parsedColor)
+                ? parsedColor
+                : Color.white;
+
+            Patreon.instance.PatreonMembers.Add(new Patreon.PatreonMembership(userId, tierName, iconUrl, color));
+        }
+
+        string localUserId = PhotonNetwork.LocalPlayer.UserId;
+        if (givenPatreon || string.IsNullOrEmpty(localUserId) || !Patreon.TryGetMembership(localUserId, out Patreon.PatreonMembership membership))
+            return;
+
+        givenPatreon = true;
     }
 
     private void Update()

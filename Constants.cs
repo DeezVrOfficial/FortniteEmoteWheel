@@ -2,9 +2,8 @@
 {
     internal class Constants
     {
-        public const string PluginGuid = "com.deez.fortniteemotewheel";
-        public const string PluginName = "FortniteEmoteWheel";
-        public const string PluginVersion = "1.5.9";
-        public const string Hashkey = "git.deez.uk/Deez/FortniteEmoteWheel";
+        public const string Guid    = "com.deez.fortniteemotewheel";
+        public const string Name    = "FortniteEmoteWheel";
+        public const string Version = "1.6.0";
     }
 }

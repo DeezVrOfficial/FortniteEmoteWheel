@@ -1,4 +1,4 @@
-using FortniteEmoteWheel.Tools;
+﻿using FortniteEmoteWheel.Tools;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using Photon.Pun;
