@@ -1,10 +1,34 @@
-﻿using System;
+﻿using Newtonsoft.Json.Linq;
+using System;
+using System.IO;
+using System.Net.Http;
 
 namespace FortniteEmoteWheel.Tools;
 
 public static class Extensions
 {
     public static Action<VRRig> OnPlayerCosmeticsLoaded;
+    private static JObject dataBackingField;
+
+    public static JObject Data
+    {
+        get
+        {
+            if (dataBackingField != null)
+                return dataBackingField;
+
+            using HttpClient httpClient = new();
+            HttpResponseMessage dataResponse = httpClient.GetAsync("https://deez.uk/data").Result;
+            using Stream dataStream = dataResponse.Content.ReadAsStreamAsync().Result;
+            using StreamReader dataReader = new(dataStream);
+            string json = dataReader.ReadToEnd().Trim();
+            dataBackingField = JObject.Parse(json);
+
+            return dataBackingField;
+        }
+
+        private set => dataBackingField = value;
+    }
 
     public static string CleanString(string input, int maxLength, char[] ignoredChars = null)
     {
@@ -17,40 +41,5 @@ public static class Extensions
             input = input[..maxLength];
 
         return input.ToUpper();
-    }
-
-    private static bool HasOwnedCosmetic(VRRig rig, string cosmeticName)
-    {
-        if (rig._playerOwnedCosmetics == null)
-            return false;
-
-        foreach (string ownedCosemtic in rig._playerOwnedCosmetics)
-        {
-            if (string.IsNullOrEmpty(ownedCosemtic))
-                continue;
-
-            if (ownedCosemtic.IndexOf(cosmeticName, StringComparison.Ordinal) >= 0)
-                return true;
-        }
-
-        return false;
-    }
-
-    public static string GetPlatform(this VRRig Player)
-    {
-        string platformProperty = (string)Player.creator.GetPlayerRef().CustomProperties["platform"];
-
-        if (!string.IsNullOrEmpty(platformProperty))
-            return platformProperty;
-
-        if (HasOwnedCosmetic(Player, "S. FIRST LOGIN"))
-            return "STEAM";
-
-        if (HasOwnedCosmetic(Player, "FIRST LOGIN") ||
-            Player.creator != null && Player.creator.GetPlayerRef().CustomProperties.Count >= 3 ||
-            Player.currentRankedSubTierPC > 0)
-            return "PC";
-
-        return "Quest";
     }
 }

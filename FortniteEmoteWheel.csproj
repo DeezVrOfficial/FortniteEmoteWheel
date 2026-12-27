@@ -6,10 +6,15 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <None Remove="Resources\comicbd.ttf" />
+    <None Remove="Resources\emote.png" />
+    <None Remove="Resources\error.png" />
     <None Remove="Resources\fn" />
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="Resources\comicbd.ttf" />
+    <EmbeddedResource Include="Resources\emote.png" />
     <EmbeddedResource Include="Resources\fn" />
   </ItemGroup>
 

@@ -1,9 +1,8 @@
-﻿namespace FortniteEmoteWheel
+﻿namespace FortniteEmoteWheel;
+
+public abstract class Constants
 {
-    internal class Constants
-    {
-        public const string Guid    = "com.deez.fortniteemotewheel";
-        public const string Name    = "FortniteEmoteWheel";
-        public const string Version = "1.6.0";
-    }
+    public const string Guid    = "com.deez.fortniteemotewheel";
+    public const string Name    = "FortniteEmoteWheel";
+    public const string Version = "1.6.1";
 }

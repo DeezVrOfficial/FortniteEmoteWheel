@@ -1,8 +1,9 @@
-﻿using System;
+﻿using Newtonsoft.Json.Linq;
+using System;
+using System.IO;
 using System.Linq;
-using Newtonsoft.Json.Linq;
+using System.Net.Http;
 using UnityEngine;
-using FortniteEmoteWheel.Classes.Admin;
 
 // i got permission from ZlothY: https://git.hamburbur.org/ZlothY/ZlothYNametag/src/branch/main/EzVersionChecking
 namespace FortniteEmoteWheel.Classes.EzVersionChecking;
@@ -19,7 +20,7 @@ public static class VersionCheckingInitializer
 
     public static void StartVersionChecking()
     {
-        JObject data = DeezData.Data;
+        JObject data = Tools.Extensions.Data;
 
         JToken modVersionInfo =
                 ((JArray)data["modVersionInfo"])!.FirstOrDefault(token => (string)token["modName"] ==
