@@ -3,9 +3,8 @@ using FortniteEmoteWheel.Classes;
 using FortniteEmoteWheel.Classes.EzVersionChecking;
 using FortniteEmoteWheel.Patches;
 using Photon.Voice.Unity;
+using System.Collections;
 using System.Collections.Generic;
-using System.IO;
-using System.Reflection;
 using UnityEngine;
 using Debug = UnityEngine.Debug;
 
@@ -25,6 +24,7 @@ public class Plugin : BaseUnityPlugin
     private void Start()
     {
         HarmonyPatches.ApplyHarmonyPatches();
+        StartCoroutine(EmoteBundle.Load());
         GorillaTagger.OnPlayerSpawned(OnGameInitialized);
     }
 
@@ -59,22 +59,20 @@ public class Plugin : BaseUnityPlugin
                                                               };
     }
 
-    private static AssetBundle assetBundle;
+    public static T LoadBundleAsset<T>(string assetName) where T : Object
+    {
+        T asset = EmoteBundle.Bundle != null ? EmoteBundle.Bundle.LoadAsset<T>(assetName) : null;
+        if (asset == null)
+            Debug.LogError("Failed to load asset from bundle: " + assetName);
+
+        return asset;
+    }
+
     public static GameObject LoadAsset(string assetName)
     {
-        GameObject gameObject = null;
+        GameObject asset = LoadBundleAsset<GameObject>(assetName);
 
-        Stream stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("FortniteEmoteWheel.Resources.fn");
-        if (stream != null)
-        {
-            if (assetBundle == null)
-                assetBundle = AssetBundle.LoadFromStream(stream);
-            gameObject = Instantiate<GameObject>(assetBundle.LoadAsset<GameObject>(assetName));
-        }
-        else
-            Debug.LogError("Failed to load asset from resource: " + assetName);
-
-        return gameObject;
+        return asset != null ? Instantiate(asset) : null;
     }
 
     public static GameObject audiomgr = null;
@@ -101,26 +99,12 @@ public class Plugin : BaseUnityPlugin
     public static Dictionary<string, AudioClip> audioPool = new Dictionary<string, AudioClip> { };
     public static AudioClip LoadSoundFromResource(string resourcePath)
     {
-        AudioClip sound = null;
-
-        if (!audioPool.ContainsKey(resourcePath))
+        if (!audioPool.TryGetValue(resourcePath, out AudioClip sound))
         {
-            Stream stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("FortniteEmoteWheel.Resources.fn");
-            if (stream != null)
-            {
-                if (assetBundle == null)
-                    assetBundle = AssetBundle.LoadFromStream(stream);
-
-                sound = assetBundle.LoadAsset(resourcePath) as AudioClip;
+            sound = LoadBundleAsset<AudioClip>(resourcePath);
+            if (sound != null)
                 audioPool.Add(resourcePath, sound);
-            }
-            else
-            {
-                Debug.LogError("Failed to load sound from resource: " + resourcePath);
-            }
         }
-        else
-            sound = audioPool[resourcePath];
 
         return sound;
     }
@@ -160,7 +144,7 @@ public class Plugin : BaseUnityPlugin
 
     public static Vector3 archivePosition;
 
-    public static void Emote(string emoteName, string emoteSound, float animationTime = -1f, bool looping = false)
+    private static Animator SpawnKyle()
     {
         if (Kyle != null)
             Destroy(Kyle);
@@ -182,6 +166,62 @@ public class Plugin : BaseUnityPlugin
         Animator KyleRobot = Kyle.transform.Find("KyleRobot").GetComponent<Animator>();
         KyleRobot.enabled = true;
 
+        return KyleRobot;
+    }
+
+    private static void SetMicrophoneClip(AudioClip clip)
+    {
+        if (GorillaTagger.Instance.myRecorder != null)
+        {
+            GorillaTagger.Instance.myRecorder.SourceType = Recorder.InputSourceType.AudioClip;
+            GorillaTagger.Instance.myRecorder.AudioClip = clip;
+            GorillaTagger.Instance.myRecorder.RestartRecording(true);
+        }
+    }
+
+    private static RuntimeAnimatorController newEmotesController;
+
+    public static void Emote(NewEmotes.Entry emote)
+    {
+        Animator KyleRobot = SpawnKyle();
+
+        if (newEmotesController == null)
+            newEmotesController = LoadBundleAsset<RuntimeAnimatorController>("NewEmotes");
+
+        KyleRobot.runtimeAnimatorController = newEmotesController;
+        KyleRobot.Play(emote.Id);
+
+        AudioClip Sound = LoadSoundFromResource(emote.Id);
+        if (emote.HasIntro)
+            Instance.StartCoroutine(PlayIntroThenLoop(LoadSoundFromResource(emote.Id + "intro"), Sound, Kyle));
+        else
+        {
+            Play2DAudio(Sound, 0.5f, true);
+            SetMicrophoneClip(Sound);
+        }
+
+        emoteTime = float.MaxValue;
+    }
+
+    private static IEnumerator PlayIntroThenLoop(AudioClip intro, AudioClip loop, GameObject owner)
+    {
+        loop.LoadAudioData();
+        Play2DAudio(intro, 0.5f);
+        SetMicrophoneClip(intro);
+
+        yield return new WaitForSeconds(intro.length);
+
+        if (Kyle == null || Kyle != owner || Time.time > emoteTime)
+            yield break;
+
+        Play2DAudio(loop, 0.5f, true);
+        SetMicrophoneClip(loop);
+    }
+
+    public static void Emote(string emoteName, string emoteSound, float animationTime = -1f, bool looping = false)
+    {
+        Animator KyleRobot = SpawnKyle();
+
         AnimationClip Animation = null;
         foreach (AnimationClip Clip in KyleRobot.runtimeAnimatorController.animationClips)
         {
@@ -198,12 +238,7 @@ public class Plugin : BaseUnityPlugin
         AudioClip Sound = LoadSoundFromResource(emoteSound);
         Play2DAudio(Sound, 0.5f, looping);
 
-        if (GorillaTagger.Instance.myRecorder != null)
-        {
-            GorillaTagger.Instance.myRecorder.SourceType = Recorder.InputSourceType.AudioClip;
-            GorillaTagger.Instance.myRecorder.AudioClip = Sound;
-            GorillaTagger.Instance.myRecorder.RestartRecording(true);
-        }
+        SetMicrophoneClip(Sound);
 
         emoteTime = Time.time + (animationTime > 0f ? animationTime : Animation.length) + (looping ? 999999999999999f : 0);
     }
@@ -215,7 +250,7 @@ public class Plugin : BaseUnityPlugin
         if (GorillaLocomotion.GTPlayer.Instance == null)
             return;
 
-        if (Wheel.instance == null && VRRig.LocalRig != null)
+        if (Wheel.instance == null && VRRig.LocalRig != null && EmoteBundle.Bundle != null)
         {
             GameObject Wheel = Plugin.LoadAsset("Wheel");
             Wheel.transform.SetParent(VRRig.LocalRig.transform.Find("rig/hand.R"), false);

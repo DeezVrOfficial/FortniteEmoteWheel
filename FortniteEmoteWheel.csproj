@@ -13,12 +13,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="Resources\comicbd.ttf" />
-    <EmbeddedResource Include="Resources\emote.png" />
-    <EmbeddedResource Include="Resources\fn" />
-  </ItemGroup>
-
-  <ItemGroup>
     <PackageReference Include="BepInEx.AssemblyPublicizer.MSBuild" Version="0.4.2">
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>

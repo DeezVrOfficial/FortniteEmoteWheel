@@ -117,7 +117,7 @@ namespace FortniteEmoteWheel.Classes
             if ((leftButton || rightButton || Mathf.Abs(GetLeftJoystickAxis().x) > 0.5f) && Time.time > changePageDelay && Base.activeSelf)
             {
                 changePageDelay = Time.time + 0.15f;
-                int lastPage = 7;
+                int lastPage = NewEmotes.LastPage;
 
                 Plugin.Play2DAudio(Plugin.LoadSoundFromResource("nav"), 0.5f);
 
@@ -393,6 +393,11 @@ namespace FortniteEmoteWheel.Classes
                                 emoteTitle = "MIKU MIKU BEAM";
                                 break;
                         }
+                    }
+                    if (Page >= NewEmotes.FirstPage)
+                    {
+                        pageTitle = NewEmotes.PageTitle(Page);
+                        emoteTitle = NewEmotes.Get(Page, selected)?.Title ?? "";
                     }
                     Base.transform.Find("Canvas/PageName").GetComponent<Text>().text = pageTitle;
                     Base.transform.Find("Canvas/EmoteName").GetComponent<Text>().text = emoteTitle;
@@ -686,9 +691,229 @@ namespace FortniteEmoteWheel.Classes
                                 break;
                         }
                     }
+                    if (Page >= NewEmotes.FirstPage)
+                    {
+                        NewEmotes.Entry newEmote = NewEmotes.Get(Page, Selection);
+                        if (newEmote != null)
+                            Plugin.Emote(newEmote);
+                    }
                     prevRotation = -9999f;
                 }
             }
         }
+    }
+
+    public static class NewEmotes
+    {
+        public class Entry
+        {
+            public readonly string Id;
+            public readonly string Title;
+            public readonly bool HasIntro;
+
+            public Entry(string id, string title, bool hasIntro = false)
+            {
+                Id = id;
+                Title = title;
+                HasIntro = hasIntro;
+            }
+        }
+
+        public const int FirstPage = 8;
+        private const int SlotsPerPage = 8;
+
+        public static int LastPage => FirstPage + (All.Length - 1) / SlotsPerPage;
+
+        public static string PageTitle(int page) => "NEW EMOTES " + (page - FirstPage + 1);
+
+        public static Entry Get(int page, int selection)
+        {
+            if (page < FirstPage)
+                return null;
+
+            int slot = (SlotsPerPage - selection) % SlotsPerPage;
+            int index = (page - FirstPage) * SlotsPerPage + slot;
+            return index < All.Length ? All[index] : null;
+        }
+
+        public static readonly Entry[] All =
+        {
+            new Entry("7rings", "7 RINGS"),
+            new Entry("advancedmath", "ADVANCED MATH"),
+            new Entry("alliwantisyou", "ALL I WANT IS YOU"),
+            new Entry("ankha", "ANKHA"),
+            new Entry("backon74", "BACK ON 74"),
+            new Entry("backstroke", "BACKSTROKE"),
+            new Entry("beepbeepimasheep", "BEEP BEEP I'M A SHEEP"),
+            new Entry("bicho", "BICHO"),
+
+            new Entry("bimbamboom", "BIM BAM BOOM"),
+            new Entry("blindinglights", "BLINDING LIGHTS"),
+            new Entry("boneless", "BONELESS"),
+            new Entry("boogiebomb", "BOOGIE BOMB"),
+            new Entry("bouncewitit", "BOUNCE WIT' IT"),
+            new Entry("boysaliar", "BOY'S A LIAR"),
+            new Entry("breakdown", "BREAKDOWN"),
+            new Entry("breakin", "BREAKIN'"),
+
+            new Entry("breakneck", "BREAKNECK"),
+            new Entry("bringitaround", "BRING IT AROUND"),
+            new Entry("brooklynbloodpop", "BROOKLYN BLOOD POP"),
+            new Entry("byebyebye", "BYE BYE BYE", true),
+            new Entry("caffeinated", "CAFFEINATED"),
+            new Entry("californiagurls", "CALIFORNIA GURLS"),
+            new Entry("carshearer", "CAR SHEARER"),
+            new Entry("caramelldansen", "CARAMELLDANSEN"),
+
+            new Entry("carefree", "CAREFREE"),
+            new Entry("catdance", "CAT DANCE"),
+            new Entry("chickenwing", "CHICKEN WING IT"),
+            new Entry("cleangroove", "CLEAN GROOVE"),
+            new Entry("crabrave", "CRAB RAVE"),
+            new Entry("crabby", "CRABBY"),
+            new Entry("crackdown", "CRACKDOWN"),
+            new Entry("crazyboy", "CRAZY BOY"),
+
+            new Entry("cryforme", "CRY FOR ME"),
+            new Entry("dancemonkey", "DANCE MONKEY"),
+            new Entry("dancetherapy", "DANCE THERAPY"),
+            new Entry("dancindomino", "DANCIN' DOMINO"),
+            new Entry("daydream", "DAYDREAM"),
+            new Entry("deepend", "DEEP END"),
+            new Entry("dirtylaundry", "DIRTY LAUNDRY"),
+            new Entry("discspinner", "DISC SPINNER"),
+
+            new Entry("distraction", "DISTRACTION"),
+            new Entry("dontstartnow", "DON'T START NOW"),
+            new Entry("egotistic", "EGOTISTIC"),
+            new Entry("elmosquito", "EL MOSQUITO"),
+            new Entry("electroswingremix", "ELECTRO SWING REMIX"),
+            new Entry("epstein", "EPSTEIN DANCE"),
+            new Entry("evilplan", "EVIL PLAN"),
+            new Entry("fandangle", "FANDANGLE"),
+
+            new Entry("feelit", "FEEL IT", true),
+            new Entry("feellikegod", "FEEL LIKE GOD"),
+            new Entry("fiestafactory", "FIESTA FACTORY"),
+            new Entry("fishin", "FISHIN'"),
+            new Entry("flapper", "FLAPPER"),
+            new Entry("flytotokyo", "FLY TO TOKYO"),
+            new Entry("freeflow", "FREE FLOW", true),
+            new Entry("freedomwheels", "FREEDOM WHEELS"),
+
+            new Entry("freewheelin", "FREEWHEELIN'"),
+            new Entry("gentleman", "GENTLEMAN"),
+            new Entry("getdown", "GET DOWN"),
+            new Entry("getfunky", "GET FUNKY"),
+            new Entry("glyphic", "GLYPHIC"),
+            new Entry("goatsimulator", "GOAT SIMULATOR"),
+            new Entry("gozalo", "GOZALO"),
+            new Entry("groovejam", "GROOVE JAM"),
+
+            new Entry("hamood", "HAMOOD"),
+            new Entry("hangloosecelebration", "HANG LOOSE CELEBRATION"),
+            new Entry("havana", "HAVANA"),
+            new Entry("headbanger", "HEAD BANGER"),
+            new Entry("heynow", "HEY NOW!"),
+            new Entry("hoppingdih", "HOPPING DIH"),
+            new Entry("hotmarat", "HOT MARAT"),
+            new Entry("houdini", "HOUDINI"),
+
+            new Entry("indaparty", "IN DA PARTY"),
+            new Entry("internetyamero", "INTERNET YAMERO"),
+            new Entry("introducing", "INTRODUCING..."),
+            new Entry("itsdynamite", "IT'S DYNAMITE!"),
+            new Entry("jaywalking", "JAYWALKING"),
+            new Entry("jumpstyle", "JUMPSTYLE"),
+            new Entry("laidbackshuffle", "LAID BACK SHUFFLE"),
+            new Entry("lastforever", "LAST FOREVER"),
+
+            new Entry("lavish", "LAVISH"),
+            new Entry("leanon", "LEAN ON"),
+            new Entry("leavethedooropen", "LEAVE THE DOOR OPEN"),
+            new Entry("lipsaremoving", "LIPS ARE MOVIN"),
+            new Entry("locura", "LOCURA"),
+            new Entry("lonelylonely", "LONELY LONELY"),
+            new Entry("lushlife", "LUSH LIFE", true),
+            new Entry("maps", "MAPS"),
+
+            new Entry("marshwalk", "MARSH WALK"),
+            new Entry("maskoff", "MASK OFF"),
+            new Entry("mikulive", "MIKU LIVE"),
+            new Entry("misstherage", "MISS THE RAGE"),
+            new Entry("mrsaxobeat", "MR. SAXOBEAT"),
+            new Entry("newthang", "NEW THANG"),
+            new Entry("ninjastyle", "NINJA STYLE"),
+            new Entry("nokiaparty", "NOKIA PARTY"),
+
+            new Entry("nuthinbutagthang", "NUTHIN' BUT A G THANG"),
+            new Entry("oldschool", "OLD SCHOOL"),
+            new Entry("onthefloor", "ON THE FLOOR"),
+            new Entry("overthetop", "OVER THE TOP"),
+            new Entry("phoneitin", "PHONE IT IN"),
+            new Entry("phonklessdance", "PHONKLESS DANCE"),
+            new Entry("pickitup", "PICK IT UP"),
+            new Entry("poki", "POKI"),
+
+            new Entry("rambunctious", "RAMBUNCTIOUS"),
+            new Entry("rebellious", "REBELLIOUS", true),
+            new Entry("rockabye", "ROCKABYE"),
+            new Entry("rushinaround", "RUSHIN' AROUND"),
+            new Entry("sadcatdance", "SAD CAT DANCE"),
+            new Entry("sar", "SAR DANCE"),
+            new Entry("savage", "SAVAGE"),
+            new Entry("senorita", "SENORITA"),
+
+            new Entry("shimmer", "SHIMMER"),
+            new Entry("shout", "SHOUT", true),
+            new Entry("showstopper", "SHOWSTOPPER"),
+            new Entry("sidehustle", "SIDE HUSTLE"),
+            new Entry("signatureshuffle", "SIGNATURE SHUFFLE"),
+            new Entry("slitherin", "SLITHERIN'"),
+            new Entry("smoothmoves", "SMOOTH MOVES"),
+            new Entry("smugdance", "SMUG DANCE"),
+
+            new Entry("socialclimber", "SOCIAL CLIMBER"),
+            new Entry("spookyscaryskeletons", "SPOOKY SCARY SKELETONS"),
+            new Entry("springy", "SPRINGY"),
+            new Entry("squashandstretch", "SQUASH & STRETCH"),
+            new Entry("starpower", "STAR POWER"),
+            new Entry("starlit", "STARLIT"),
+            new Entry("stride", "STRIDE"),
+            new Entry("stuck", "STUCK"),
+
+            new Entry("sugaronmytongue", "SUGAR ON MY TONGUE"),
+            new Entry("swalla", "SWALLA"),
+            new Entry("sway", "SWAY"),
+            new Entry("swipeit", "SWIPE IT"),
+            new Entry("swolecat", "SWOLE CAT"),
+            new Entry("takeonme", "TAKE ON ME"),
+            new Entry("tekit", "TEKIT"),
+            new Entry("tellurgirlfriend", "TELL UR GIRLFRIEND"),
+
+            new Entry("temperature", "TEMPERATURE"),
+            new Entry("thedancelaroi", "THE DANCE LAROI"),
+            new Entry("thelook", "THE LOOK"),
+            new Entry("thequickstyle", "THE QUICK STYLE"),
+            new Entry("theworm", "THE WORM"),
+            new Entry("tidy", "TIDY"),
+            new Entry("tocatoca", "TOCA TOCA"),
+            new Entry("toosieslide", "TOOSIE SLIDE"),
+
+            new Entry("toxic", "TOXIC"),
+            new Entry("triplet", "TRIPLET"),
+            new Entry("trueheart", "TRUE HEART"),
+            new Entry("twist", "TWIST"),
+            new Entry("vegetablejuice", "VEGETABLE JUICE"),
+            new Entry("verysneaky", "VERY SNEAKY"),
+            new Entry("vibin", "VIBIN'"),
+            new Entry("vivacious", "VIVACIOUS"),
+
+            new Entry("wannaseeme", "WANNA SEE ME"),
+            new Entry("workit", "WORK IT"),
+            new Entry("workitout", "WORK IT OUT"),
+            new Entry("youreawinner", "YOU'RE A WINNER"),
+            new Entry("yrn", "YRN"),
+        };
     }
 }

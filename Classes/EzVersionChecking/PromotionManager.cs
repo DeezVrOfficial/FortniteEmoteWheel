@@ -1,5 +1,4 @@
-﻿using System.IO;
-using System.Reflection;
+﻿using System.Collections;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -27,7 +26,7 @@ internal class PromotionManager : MonoBehaviour
             stumpObj.transform.Rotate(0f, 180f, 0f);
         }
 
-        if (VRRig.LocalRig != null)
+        if (uiImage != null && VRRig.LocalRig != null)
             uiImage.color = VRRig.LocalRig.playerColor;
     }
 
@@ -60,9 +59,7 @@ internal class PromotionManager : MonoBehaviour
 
         TextObj = new GameObject("Text").AddComponent<TextMeshProUGUI>();
         TextObj.transform.SetParent(stumpObj.transform, false);
-        TextObj.font = LoadFont("comicbd");
-        TextObj.text =
-                $"<color=black>Deez's</color>\n<color=blue>{Constants.Name}</color>\n<color=white>Made By</color> <color=black>Deez</color>";
+        TextObj.text = EmoteBundle.Status;
 
         TextObj.fontSize = 50f;
         TextObj.color = Color.paleVioletRed;
@@ -71,10 +68,31 @@ internal class PromotionManager : MonoBehaviour
         textRect.anchoredPosition = new Vector2(0f, -50f);
         textRect.sizeDelta = new Vector2(400f, 200f);
 
-        Texture2D tex = LoadEmbeddedImage("emote.png");
+        StartCoroutine(FinishWhenBundleLoads());
+    }
+
+    private IEnumerator FinishWhenBundleLoads()
+    {
+        while (EmoteBundle.Bundle == null)
+        {
+            if (!VersionCheckingInitializer.VersionOutdated)
+                TextObj.text = EmoteBundle.Status;
+
+            yield return null;
+        }
+
+        TMP_FontAsset font = LoadFont("comicbd");
+        if (font != null)
+            TextObj.font = font;
+
+        if (!VersionCheckingInitializer.VersionOutdated)
+            TextObj.text =
+                    $"<color=black>Deez's</color>\n<color=blue>{Constants.Name}</color>\n<color=white>Made By</color> <color=black>Deez</color>";
+
+        Texture2D tex = Plugin.LoadBundleAsset<Texture2D>("emote");
 
         if (tex == null)
-            return;
+            yield break;
 
         imageObj = new GameObject("EmoteIcon");
         imageObj.transform.SetParent(stumpObj.transform, false);
@@ -93,32 +111,10 @@ internal class PromotionManager : MonoBehaviour
         uiImage.sprite = sprite;
     }
 
-    private Texture2D LoadEmbeddedImage(string name)
-    {
-        using Stream stream = Assembly.GetExecutingAssembly()
-                                      .GetManifestResourceStream("FortniteEmoteWheel.Resources." + name);
-
-        if (stream == null) return null;
-        byte[] imageData = new byte[stream.Length];
-        stream.Read(imageData, 0, imageData.Length);
-        Texture2D texture = new(2, 2);
-        texture.LoadImage(imageData);
-
-        return texture;
-    }
-
     public static TMP_FontAsset LoadFont(string name)
     {
-        Stream manifestResourceStream = Assembly.GetExecutingAssembly()
-                                                .GetManifestResourceStream("FortniteEmoteWheel.Resources." + name + ".ttf");
+        Font font = Plugin.LoadBundleAsset<Font>(name);
 
-        byte[] array = new byte[manifestResourceStream.Length];
-        manifestResourceStream.Read(array, 0, array.Length);
-        string text = Path.Combine(Application.temporaryCachePath, "TempFont.ttf");
-        File.WriteAllBytes(text, array);
-        TMP_FontAsset result = TMP_FontAsset.CreateFontAsset(new Font(text));
-        manifestResourceStream?.Dispose();
-
-        return result;
+        return font != null ? TMP_FontAsset.CreateFontAsset(font) : null;
     }
 }
